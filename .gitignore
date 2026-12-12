@@ -6,7 +6,7 @@
 !/src
 !/test
 !/image
-!/Rebol-OpenCV.nest
+!/*.nest
 !/*.md
 !/*.r3
 */gen-*

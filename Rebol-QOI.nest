@@ -1,0 +1,107 @@
+;-    .-.
+;-   /'v'\   SISKIN-Builder project file
+;-  (/uOu\)  https://github.com/Siskin-framework/Builder/
+;-===="="=======================================================================
+;-      For: https://github.com/Siskin-framework/Rebol-QOI
+;-------------------------------------------------------------------------------
+
+github: @qoi
+compiler: gcc
+strip:    on
+
+version: 1.0.0
+
+include: %src/
+include: %qoi/
+
+flags:   [-O3 shared]
+
+;- extension sources are built out of the Rebol tree -------------
+;; Selects the amalgamated `rebol-extension.h` in the generated header.
+define: REB_EXT
+
+;- generate the extension header, command table and README --------
+do %make-extension.r3 [%src/qoi.reb]
+
+files: [
+	%src/qoi.c
+	%src/qoi-commands.c
+	%src/gen-qoi.c
+]
+
+#if Linux? [
+	defines: LINUX
+]
+
+#if Windows? [
+	defines: TO_WINDOWS
+	defines: _CRT_SECURE_NO_WARNINGS
+	upx: on
+]
+
+#if BSD? [
+	compiler: clang
+]
+
+#if Posix? [
+	flag: fPIC
+
+	;; Export only RX_Init/RX_Quit/RX_Call/RX_Abi. qoi.h is compiled with
+	;; QOI_IMPLEMENTATION into this library and defines `qoi_encode`,
+	;; `qoi_decode` and `qoi_write` - names another loaded extension may
+	;; well define too, and in ELF's flat namespace whichever object is
+	;; loaded first would then win for everyone.
+	flag: "-fvisibility=hidden"
+]
+
+arch-x64: [
+	arch: x64
+	#if Linux? [
+		defines: TO_LINUX_X64
+		defines: __LP64__ ; has long (integer) 64 bits
+	]
+	#if Windows? [
+		defines: TO_WIN32_X64
+		defines: __LLP64__
+	]
+	#if macOS?   [
+		defines: TO_OSX_X64
+		flags: ["-arch x86_64"]
+	]
+]
+arch-x86: [
+	arch: x86
+	#if Linux? [
+		defines: TO_LINUX_X86
+	]
+	#if Windows? [
+		resource-options: "--target=pe-i386"
+		defines: TO_WIN32
+	]
+]
+
+arch-arm64: [
+	arch: arm64
+	define: _FILE_OFFSET_BITS=64
+	define: __LP64__ ; has long (integer) 64 bits
+	define: __arm64__
+	#if macOS?   [
+		defines: TO_OSX_X64
+		flags: ["-arch arm64"]
+	]
+]
+
+eggs: [
+	"Rebol/qoi extension x86" [
+		name:    %qoi-x86
+		:arch-x86
+	]
+	"Rebol/qoi extension x64" [
+		name:    %qoi-x64
+		:arch-x64
+	]
+	"Rebol/qoi extension arm64" [
+		name:    %qoi-arm64
+		:arch-arm64
+	]
+]
