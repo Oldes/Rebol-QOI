@@ -1,0 +1,12 @@
+/*
+!/.gitignore
+!/.github
+!/.editorconfig
+!/rebol
+!/src
+!/test
+!/image
+!/Rebol-OpenCV.nest
+!/*.md
+!/*.r3
+*/gen-*
