@@ -1,8 +1,8 @@
-;-    .-.
-;-   /'v'\   SISKIN-Builder project file
-;-  (/uOu\)  https://github.com/Siskin-framework/Builder/
+;-    .-.                                                                       
+;-   /'v'\   SISKIN-Builder project file                                        
+;-  (/uOu\)  https://github.com/Siskin-framework/Builder/                       
 ;-===="="=======================================================================
-;-      For: https://github.com/Siskin-framework/Rebol-QOI
+;-      For: https://github.com/Oldes/Rebol-QOI                                 
 ;-------------------------------------------------------------------------------
 
 github: @qoi
