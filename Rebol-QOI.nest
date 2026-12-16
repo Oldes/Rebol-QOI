@@ -93,15 +93,15 @@ arch-arm64: [
 
 eggs: [
 	"Rebol/qoi extension x86" [
-		name:    %qoi-x86
+		name:    %qoi-x86.rebx
 		:arch-x86
 	]
 	"Rebol/qoi extension x64" [
-		name:    %qoi-x64
+		name:    %qoi-x64.rebx
 		:arch-x64
 	]
 	"Rebol/qoi extension arm64" [
-		name:    %qoi-arm64
+		name:    %qoi-arm64.rebx
 		:arch-arm64
 	]
 ]
