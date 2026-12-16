@@ -1,3 +1,8 @@
+[![rebol-qoi](https://github.com/user-attachments/assets/11347379-58dc-4dbb-9c38-067f0d297042)](https://github.com/Oldes/Rebol-QOI)
+[![Rebol-QOI CI](https://github.com/Oldes/Rebol-QOI/actions/workflows/main.yml/badge.svg)](https://github.com/Oldes/Rebol-QOI/actions/workflows/main.yml)
+[![Gitter](https://badges.gitter.im/rebol3/community.svg)](https://app.gitter.im/#/room/#Rebol3:gitter.im)
+[![Zulip](https://img.shields.io/badge/zulip-join_chat-brightgreen.svg)](https://rebol.zulipchat.com/)
+
 # Rebol/QOI extension
 
 The [Quite OK Image](https://qoiformat.org) codec as a loadable Rebol
