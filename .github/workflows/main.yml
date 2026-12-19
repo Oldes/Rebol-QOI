@@ -52,13 +52,13 @@ jobs:
         EOF
 
     - name: "[BUILD] Rebol/QOI extension x64"
-      run: ./siskin Rebol-QOI.nest -o build/ --msvc qoi-x64.rebx
+      run: ./siskin Rebol-QOI.nest -o build/qoi-windows-x64.rebx --msvc qoi-x64.rebx
 
     - name: "[BUILD] Rebol/QOI extension x86"
-      run: ./siskin Rebol-QOI.nest -o build/ --msvc qoi-x86.rebx
+      run: ./siskin Rebol-QOI.nest -o build/qoi-windows-x86.rebx --msvc qoi-x86.rebx
 
     - name: "[BUILD] Rebol/QOI extension arm64"
-      run: ./siskin Rebol-QOI.nest -o build/ --msvc qoi-arm64.rebx
+      run: ./siskin Rebol-QOI.nest -o build/qoi-windows-arm64.rebx --msvc qoi-arm64.rebx
 
     - name: "[TEST] ci-test.r3 (x64)"
       run: ./siskin --script ci-test.r3
@@ -69,7 +69,8 @@ jobs:
     - uses: actions/upload-artifact@v6
       with:
         name: Rebol-QOI CI-${{github.run_id}}-windows
-        path: build/*.rebx*
+        path: build/*.rebx
+        overwrite: true
 
   linux:
     runs-on: ubuntu-latest
@@ -93,10 +94,10 @@ jobs:
       run: sudo apt-get update && sudo apt-get install -y gcc-multilib g++-multilib
 
     - name: "[BUILD] Rebol/QOI extension x64"
-      run: ./siskin Rebol-QOI.nest --gzip qoi-x64.rebx
+      run: ./siskin Rebol-QOI.nest -o build/qoi-linux-x64.rebx --gzip qoi-x64.rebx
 
     - name: "[BUILD] Rebol/QOI extension x86"
-      run: ./siskin Rebol-QOI.nest --gzip qoi-x86.rebx
+      run: ./siskin Rebol-QOI.nest -o build/qoi-linux-x86.rebx --gzip qoi-x86.rebx
 
     - name: "[TEST] ci-test.r3 (x64)"
       run: ./siskin --script ci-test.r3
@@ -104,7 +105,8 @@ jobs:
     - uses: actions/upload-artifact@v6
       with:
         name: Rebol-QOI CI-${{github.run_id}}-linux
-        path: build/*.rebx*
+        path: build/*.rebx.gz
+        overwrite: true
 
   macos:
     if: github.event_name == 'workflow_dispatch' || github.run_attempt > 1
@@ -134,10 +136,10 @@ jobs:
         EOF
 
     - name: "[BUILD] Rebol/QOI extension x64"
-      run: ./siskin Rebol-QOI.nest --gzip qoi-x64.rebx
+      run: ./siskin Rebol-QOI.nest -o build/qoi-macos-x64.rebx --gzip qoi-x64.rebx
 
     - name: "[BUILD] Rebol/QOI extension arm64"
-      run: ./siskin Rebol-QOI.nest --gzip qoi-arm64.rebx
+      run: ./siskin Rebol-QOI.nest -o build/qoi-macos-arm64.rebx --gzip qoi-arm64.rebx
 
     - name: "[TEST] ci-test.r3 (x64)"
       run: ./siskin-x64 --script ci-test.r3
@@ -148,5 +150,6 @@ jobs:
     - uses: actions/upload-artifact@v6
       with:
         name: Rebol-QOI CI-${{github.run_id}}-macos
-        path: build/*.rebx*
+        path: build/*.rebx.gz
+        overwrite: true
 

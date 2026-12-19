@@ -14,7 +14,7 @@ jobs: [
 ]
 steps: [
 	install "32bit gcc" [gcc-multilib g++-multilib] only linux
-	build  "Rebol/QOI extension @ARCH@" %qoi-@ARCH@.rebx
+	build  "Rebol/QOI extension @ARCH@" %qoi-@ARCH@.rebx %qoi-@OS@-@ARCH@.rebx
 	test   %ci-test.r3 skip [windows-arm64 linux-x86]
-	upload %*.rebx*
+	upload %*.rebx@GZ@
 ]
