@@ -1,6 +1,6 @@
 Rebol [
 	Title:   "Rebol/QOI extension CI test"
-	Needs:   3.22.5
+	Needs:   [3.22.5 quick-test]
 	Purpose: {
 		Exercises the codec through the ordinary DECODE / ENCODE / ENCODING?
 		path, not through the extension's own command, because going through
@@ -14,10 +14,12 @@ Rebol [
 		something else.
 
 		Usage:
-			r3 ci-test.r3            ;; full run
-			r3 ci-test.r3 --quick    ;; skips the recycle loop
+			r3 ci-test.r3                ;; full run
+			r3 ci-test.r3 --quick        ;; skips the recycle loop
+			siskin --script ci-test.r3   ;; the same with Siskin
 
-		Exits with 1 if any assertion failed, so it can gate CI.
+		Uses the quick-test module and exits with 1 if any assertion
+		failed, so it can gate CI.
 	}
 ]
 
@@ -61,55 +63,13 @@ print as-yellow "Content of the module..."
 ? ext
 
 ;;=============================================================================
-;; Minimal self-contained harness
+;; Helpers for the quick-test checks
 ;;=============================================================================
 
-test-count: 0
-fail-count: 0
-skip-count: 0
-failed: copy []
-
-group: func ["Starts a named group of tests" name [string!]][
-	print ajoin [lf as-yellow "== " as-yellow name]
-]
-
-;; NOTE: plain `func` with explicit locals - `function` would collect the
-;; counter set-words as locals and the totals would never move.
-;;
-;; A test block must EVALUATE to true; anything else counts as a failure and
-;; is printed as the detail, so a check can hand back a string saying what
-;; went wrong. Never use `return` inside one - it would return from
-;; `--test--` itself and the result would never be counted.
---test--: func [
-	"Passes when the code block evaluates to true"
-	name [string!]
-	code [block!]
-	/local result
-][
-	test-count: test-count + 1
-	result: try code
-	case [
-		error? :result [
-			fail-count: fail-count + 1
-			append failed name
-			print [as-red "[FAIL]" name]
-			print [as-red "      " mold/flat :result]
-		]
-		:result = true [
-			print [as-green "[ ok ]" name]
-		]
-		true [
-			fail-count: fail-count + 1
-			append failed name
-			print [as-red "[FAIL]" name "=>" mold/flat/part :result 60]
-		]
-	]
-	:result
-]
-
---skip--: func ["Counts a test which cannot run here" name [string!]][
-	skip-count: skip-count + 1
-	print [as-purple "[skip]" name]
+;; A check passes only when its block evaluates to TRUE; anything else is a
+;; failure, and a string is shown as its detail.
+is?: func ["Compares a value with the expected one" value expected][
+	any [value == expected  ajoin ["got " mold/flat value]]
 ]
 
 --rejects--: func [
@@ -117,26 +77,7 @@ group: func ["Starts a named group of tests" name [string!]][
 	label [string!]
 	code  [block!]
 ][
-	--test-- ajoin [label " is refused"] compose/only [error? try (code)]
-]
-
-is?: func ["Compares a value with the expected one" value expected][
-	any [value == expected  ajoin ["got " mold/flat value]]
-]
-
-summary: does [
-	print ajoin [lf as-yellow "-----------------------------------------------------------------------------"]
-	print [
-		"tests:" test-count
-		as-green ajoin ["passed: " test-count - fail-count - skip-count]
-		either fail-count > 0 [as-red ajoin ["failed: " fail-count]][ajoin ["failed: " fail-count]]
-		as-purple ajoin ["skipped: " skip-count]
-	]
-	if fail-count > 0 [
-		print as-red ajoin ["^/Failed tests:^/  " mold/flat failed]
-	]
-	print ""
-	quit/return either fail-count > 0 [1][0]
+	--check-- ajoin [label " is refused"] compose/only [error? try (code)]
 ]
 
 args: system/options/args
@@ -148,7 +89,8 @@ quick?: did find args "--quick"
 
 ;; Four pixels, four different colours - enough that a swapped red and blue
 ;; channel cannot hide behind a grey.
-make-sample: does [
+make-sample: func [/local img][
+	;; `img` is local: the round trip checks below set their own
 	img: make image! 2x2
 	img/1: 255.0.0
 	img/2: 0.255.0
@@ -163,83 +105,86 @@ sample: make-sample
 red-dot: make image! 1x1
 red-dot/1: 255.0.0
 
+***start-run*** "Rebol/QOI extension"
+
 ;;=============================================================================
-group "Module surface"
+===start-group=== "Module surface"
 ;;=============================================================================
 
---test-- "module imported" [module? ext]
+--check-- "module imported" [module? ext]
 
 ;; The generated `_init` command and the one command of this extension are
 ;; both hidden once the module body has run - neither is part of its interface.
---test-- "the generated _init command is hidden"    [none? in ext '_init]
---test-- "the codec-handle command is hidden"       [none? in ext 'codec-handle]
---test-- "nothing is exported into the user context" [not value? 'codec-handle]
+--check-- "the generated _init command is hidden"    [none? in ext '_init]
+--check-- "the codec-handle command is hidden"       [none? in ext 'codec-handle]
+--check-- "nothing is exported into the user context" [not value? 'codec-handle]
 
 if had-internal-codec? [
 	print as-purple "NOTE: this host has an internal QOI codec; it was replaced by the extension."
 ]
 
 ;;=============================================================================
-group "Codec registration"
+===start-group=== "Codec registration"
 ;;=============================================================================
 
---test-- "the codec is in system/codecs" [did codec: select system/codecs 'qoi]
---test-- "the codec is an object"        [object? codec]
---test-- "the codec is ours"             [is? codec/title "Quite OK Image"]
---test-- "the codec name"                [is? codec/name 'qoi]
---test-- "the codec type"                [is? codec/type 'image]
---test-- "the codec suffixes"            [is? codec/suffixes [%.qoi]]
+--check-- "the codec is in system/codecs" [did codec: select system/codecs 'qoi]
+--check-- "the codec is an object"        [object? codec]
+--check-- "the codec is ours"             [is? codec/title "Quite OK Image"]
+--check-- "the codec name"                [is? codec/name 'qoi]
+--check-- "the codec type"                [is? codec/type 'image]
+--check-- "the codec suffixes"            [is? codec/suffixes [%.qoi]]
 
 ;; DO-CODEC refuses anything whose handle type is not `codec`, so this is what
 ;; makes the whole path work at all.
---test-- "the entry is a handle"         [handle? codec/entry]
+--check-- "the entry is a handle"         [handle? codec/entry]
 
---test-- "the suffix is registered as a file type" [
+--check-- "the suffix is registered as a file type" [
 	is? select system/catalog/file-types %.qoi 'qoi
 ]
 
 ;;=============================================================================
-group "Round trip"
+===start-group=== "Round trip"
 ;;=============================================================================
 
---test-- "an image encodes"      [binary? bin: encode 'qoi sample]
---test-- "the result is not empty" [0 < length? bin]
---test-- "the binary decodes"    [image? img: decode 'qoi bin]
---test-- "the size is preserved" [is? img/size 2x2]
---test-- "pixel 1 survives"      [is? img/1 255.0.0.255]
---test-- "pixel 2 survives"      [is? img/2 0.255.0.255]
---test-- "pixel 3 survives"      [is? img/3 0.0.255.255]
---test-- "pixel 4 survives"      [is? img/4 255.255.255.255]
---test-- "the whole image survives" [is? img sample]
+--check-- "an image encodes"      [binary? bin: encode 'qoi sample]
+--check-- "the result is not empty" [0 < length? bin]
+--check-- "the binary decodes"    [image? img: decode 'qoi bin]
+--check-- "the size is preserved" [is? img/size 2x2]
+--check-- "pixel 1 survives"      [is? img/1 255.0.0.255]
+--check-- "pixel 2 survives"      [is? img/2 0.255.0.255]
+--check-- "pixel 3 survives"      [is? img/3 0.0.255.255]
+--check-- "pixel 4 survives"      [is? img/4 255.255.255.255]
+--check-- "the whole image survives" [is? img sample]
 
---test-- "encoding does not modify the input image" [is? sample make-sample]
+--check-- "encoding does not modify the input image" [is? sample make-sample]
 
 ;;=============================================================================
-group "On the wire (checked against the QOI specification)"
+===start-group=== "On the wire (checked against the QOI specification)"
 ;;=============================================================================
 
-dot: encode 'qoi red-dot
+;; In a check of its own: an error outside of a check would stop the whole run.
+--check-- "a single red pixel encodes" [binary? dot: encode 'qoi red-dot]
 
---test-- "the stream starts with the qoif magic" [is? copy/part dot 4 #{716F6966}]
+--check-- "the stream starts with the qoif magic" [is? copy/part dot 4 #{716F6966}]
 
 ;; Width and height are 32bit big endian, right after the magic.
---test-- "the dimensions are in the header" [is? copy/part skip dot 4 8 #{0000000100000001}]
+--check-- "the dimensions are in the header" [is? copy/part skip dot 4 8 #{0000000100000001}]
 
 ;;=============================================================================
-group "Identification"
+===start-group=== "Identification"
 ;;=============================================================================
 
---test-- "ENCODING? recognises the format"   [is? encoding? dot 'qoi]
---test-- "ENCODING? rejects a foreign binary" [not 'qoi = encoding? #{89504E470D0A1A0A}]
+--check-- "ENCODING? recognises the format"   [is? encoding? dot 'qoi]
+--check-- "ENCODING? rejects a foreign binary" [not 'qoi = encoding? #{89504E470D0A1A0A}]
 
 ;; ENCODING? offers every codec whatever binary it was given, so IDENTIFY must
 ;; survive inputs far shorter than a QOI header instead of reading past them.
---test-- "ENCODING? survives a one byte binary"   [not error? try [encoding? #{71}]]
---test-- "ENCODING? survives an empty binary"     [not error? try [encoding? #{}]]
---test-- "ENCODING? survives a truncated header"  [not error? try [encoding? copy/part dot 13]]
+--check-- "ENCODING? survives a one byte binary"   [not error? try [encoding? #{71}]]
+--check-- "ENCODING? survives an empty binary"     [not error? try [encoding? #{}]]
+--check-- "ENCODING? survives a truncated header"  [not error? try [encoding? copy/part dot 13]]
 
 ;;=============================================================================
-group "Invalid input"
+===start-group=== "Invalid input"
 ;;=============================================================================
 
 --rejects-- "decoding a foreign binary"     [decode 'qoi #{89504E470D0A1A0A}]
@@ -249,14 +194,14 @@ group "Invalid input"
 --rejects-- "encoding something else"       [encode 'qoi "not an image"]
 
 ;; A corrupted body must come back as an error, not as a plausible image.
---test-- "a corrupted stream does not crash" [
+--check-- "a corrupted stream does not crash" [
 	bad: copy dot
 	bad/15: 123
 	not error? try [attempt [decode 'qoi bad]]
 ]
 
 ;;=============================================================================
-group "Repeated use and recycling"
+===start-group=== "Repeated use and recycling"
 ;;=============================================================================
 
 ;; Every encode hands DO-CODEC a buffer allocated with RL_ALLOC, which the
@@ -267,7 +212,7 @@ group "Repeated use and recycling"
 either quick? [
 	--skip-- "500 round trips with a recycle between them (--quick)"
 ][
-	--test-- "500 round trips with a recycle between them" [
+	--check-- "500 round trips with a recycle between them" [
 		loop 500 [
 			img: decode 'qoi encode 'qoi sample
 			recycle
@@ -276,4 +221,4 @@ either quick? [
 	]
 ]
 
-summary
+***end-run***/quit
